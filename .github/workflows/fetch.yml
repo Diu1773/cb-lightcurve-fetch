@@ -1,0 +1,35 @@
+name: fetch
+on: workflow_dispatch
+jobs:
+  asassn:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install -q pandas pyarrow requests numpy
+      - run: python fetch_asassn.py data/coords_asassn.csv data/sample.csv out --workers 3 --batch 100 --shard ${{ matrix.shard }} --nshard 16
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: "asassn-${{ matrix.shard }}", path: out, retention-days: 3, compression-level: 0}
+  ztf:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0,1,2,3,4,5,6,7,8,9,10,11]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install -q pandas pyarrow requests numpy
+      - run: python fetch_ztf.py data/coords_ztf.csv data/sample.csv out --workers 4 --batch 150 --shard ${{ matrix.shard }} --nshard 12
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: "ztf-${{ matrix.shard }}", path: out, retention-days: 3, compression-level: 0}
