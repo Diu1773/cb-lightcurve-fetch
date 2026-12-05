@@ -3,6 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       parts: {description: "comma list: gaia,small,ztf,tess,asassn", default: "gaia,ztf,asassn"}
+      asassn_list: {description: "asassn list stem", default: "asassn_ext"}
       gaia_list: {description: "data file for gaia job", default: "gaia_a"}
 jobs:
   gaia:
@@ -81,15 +82,15 @@ jobs:
     timeout-minutes: 350
     strategy:
       fail-fast: false
-      max-parallel: 2
+      max-parallel: 10
       matrix:
-        shard: [0,1,2,3,4,5,6,7]
+        shard: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: "3.12"}
       - run: pip install -q pandas pyarrow requests numpy
-      - run: python fetch_asassn.py data/asassn_ext_coords.csv data/asassn_ext.csv out --workers 3 --batch 100 --shard ${{ matrix.shard }} --nshard 8
+      - run: python fetch_asassn.py data/${{ inputs.asassn_list }}_coords.csv data/${{ inputs.asassn_list }}.csv out --workers 4 --batch 100 --shard ${{ matrix.shard }} --nshard 20
       - uses: actions/upload-artifact@v4
         if: always()
-        with: {name: "asassn2-${{ matrix.shard }}", path: out, retention-days: 5, compression-level: 0}
+        with: {name: "${{ inputs.asassn_list }}-${{ matrix.shard }}", path: out, retention-days: 5, compression-level: 0}
