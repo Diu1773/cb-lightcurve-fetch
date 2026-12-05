@@ -89,7 +89,7 @@ jobs:
       - uses: actions/setup-python@v5
         with: {python-version: "3.12"}
       - run: pip install -q pandas pyarrow requests numpy
-      - run: python fetch_asassn.py data/asassn_ext.csv data/asassn_ext.csv out --workers 3 --batch 100 --shard ${{ matrix.shard }} --nshard 8
+      - run: python fetch_asassn.py data/asassn_ext_coords.csv data/asassn_ext.csv out --workers 3 --batch 100 --shard ${{ matrix.shard }} --nshard 8
       - uses: actions/upload-artifact@v4
         if: always()
         with: {name: "asassn2-${{ matrix.shard }}", path: out, retention-days: 5, compression-level: 0}
