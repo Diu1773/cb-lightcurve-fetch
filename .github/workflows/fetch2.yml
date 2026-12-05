@@ -1,0 +1,95 @@
+name: fetch2
+on:
+  workflow_dispatch:
+    inputs:
+      parts: {description: "comma list: gaia,small,ztf,tess,asassn", default: "gaia,ztf,asassn"}
+      gaia_list: {description: "data file for gaia job", default: "gaia_a"}
+jobs:
+  gaia:
+    if: contains(inputs.parts, 'gaia')
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      max-parallel: 12
+      matrix:
+        shard: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install -q pandas pyarrow requests numpy fsspec aiohttp fastparquet
+      - run: python fetch_sample.py data/${{ inputs.gaia_list }}.csv out --xp --workers 10 --batch 500 --shard ${{ matrix.shard }} --nshard 40
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: "${{ inputs.gaia_list }}-${{ matrix.shard }}", path: out, retention-days: 5, compression-level: 0}
+  small:
+    if: contains(inputs.parts, 'small')
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        list: [control_faint, rotators]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install -q pandas pyarrow requests numpy fsspec aiohttp fastparquet
+      - run: python fetch_sample.py data/${{ matrix.list }}.csv out --xp --workers 10 --batch 500
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: "small-${{ matrix.list }}", path: out, retention-days: 5, compression-level: 0}
+  ztf:
+    if: contains(inputs.parts, 'ztf')
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        shard: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install -q pandas pyarrow numpy s3fs cdshealpix astropy
+      - run: python ztf_s3.py data/ztf_targets.csv out --shard ${{ matrix.shard }} --nshard 30
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: "ztf-${{ matrix.shard }}", path: out, retention-days: 5, compression-level: 0}
+  tess:
+    if: contains(inputs.parts, 'tess')
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0,1,2]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install -q pandas requests
+      - run: python fetch_files.py data/tess_files.csv out --workers 8 --shard ${{ matrix.shard }} --nshard 3
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: "tess-${{ matrix.shard }}", path: out, retention-days: 5, compression-level: 0}
+  asassn:
+    if: contains(inputs.parts, 'asassn')
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        shard: [0,1,2,3,4,5,6,7]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install -q pandas pyarrow requests numpy
+      - run: python fetch_asassn.py data/asassn_ext.csv data/asassn_ext.csv out --workers 3 --batch 100 --shard ${{ matrix.shard }} --nshard 8
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: "asassn2-${{ matrix.shard }}", path: out, retention-days: 5, compression-level: 0}
