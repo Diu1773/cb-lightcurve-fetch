@@ -28,20 +28,20 @@ def session():
     return local.s
 
 
-def get(url, tries=4):
+def get(url, tries=6):
     for k in range(tries):
         try:
             r = session().get(url, timeout=180)
             if r.status_code == 200:
                 return r
             if r.status_code in (429, 500, 502, 503, 504):
-                time.sleep(5 * (k + 1))
+                time.sleep(60 * 2 ** k)
                 continue
             r.raise_for_status()
         except requests.RequestException:
             if k == tries - 1:
                 raise
-            time.sleep(5 * (k + 1))
+            time.sleep(60 * 2 ** k)
     raise RuntimeError(f"failed {url}")
 
 

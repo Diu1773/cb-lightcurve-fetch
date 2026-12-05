@@ -82,7 +82,7 @@ jobs:
     timeout-minutes: 350
     strategy:
       fail-fast: false
-      max-parallel: 10
+      max-parallel: 8
       matrix:
         shard: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19]
     steps:
@@ -90,7 +90,7 @@ jobs:
       - uses: actions/setup-python@v5
         with: {python-version: "3.12"}
       - run: pip install -q pandas pyarrow requests numpy
-      - run: python fetch_asassn.py data/${{ inputs.asassn_list }}_coords.csv data/${{ inputs.asassn_list }}.csv out --workers 4 --batch 100 --shard ${{ matrix.shard }} --nshard 20
+      - run: python fetch_asassn.py data/${{ inputs.asassn_list }}_coords.csv data/${{ inputs.asassn_list }}.csv out --workers 3 --batch 100 --shard ${{ matrix.shard }} --nshard 20
       - uses: actions/upload-artifact@v4
         if: always()
         with: {name: "${{ inputs.asassn_list }}-${{ matrix.shard }}", path: out, retention-days: 5, compression-level: 0}
