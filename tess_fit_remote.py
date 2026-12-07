@@ -39,6 +39,7 @@ def main():
     fdir, meta, outp = Path(sys.argv[1]), pd.read_csv(sys.argv[2]), Path(sys.argv[3])
     nw = int(sys.argv[4]) if len(sys.argv) > 4 else 4
     meta = meta.set_index("dr3_source_id")
+    sids = meta.source_id.to_dict()
     old = pd.read_parquet(outp) if outp.exists() else pd.DataFrame(columns=["source_id", "window"])
     seen = set(zip(old.source_id, old.window))
     jobs = []
@@ -47,9 +48,10 @@ def main():
         if dr3 not in meta.index:
             continue
         m = meta.loc[dr3]
-        if (int(m.source_id), f"s{int(g.group(2)):03d}") in seen:
+        sid = int(sids[dr3])  # taken from the integer column; a mixed-type row would round it
+        if (sid, f"s{int(g.group(2)):03d}") in seen:
             continue
-        jobs.append((f, int(m.source_id), dr3, float(m.frequency), float(m.reference_time), float(m.derived_primary_ecl_phase)))
+        jobs.append((f, sid, dr3, float(m.frequency), float(m.reference_time), float(m.derived_primary_ecl_phase)))
     print("files to fit", len(jobs), flush=True)
     rows = []
     with ProcessPoolExecutor(nw) as ex:
