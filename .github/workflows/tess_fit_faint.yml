@@ -1,0 +1,22 @@
+name: tess_fit_faint
+on:
+  workflow_dispatch:
+jobs:
+  tess:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      max-parallel: 16
+      matrix:
+        shard: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install -q pandas requests numpy astropy pyarrow
+      - run: python fetch_files.py data/tess_files_faint.csv.gz out --workers 8 --shard ${{ matrix.shard }} --nshard 32
+      - run: mkdir res && python tess_fit_remote.py out data/tess_meta_faint.csv res/tess_windows_faint_${{ matrix.shard }}.parquet 4 && cp out/done.txt res/done_${{ matrix.shard }}.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: "tessfaint-${{ matrix.shard }}", path: res, retention-days: 7}
