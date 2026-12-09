@@ -60,7 +60,7 @@ def main():
         if dr3 not in meta.index:
             continue
         m = meta.loc[dr3]
-        jobs.append((f, int(m.source_id), float(m.frequency), float(m.reference_time), float(m.derived_primary_ecl_phase)))
+        jobs.append((f, int(meta.at[dr3, "source_id"]), float(m.frequency), float(m.reference_time), float(m.derived_primary_ecl_phase)))
     print("files", len(jobs), flush=True)
     rows = []
     with ProcessPoolExecutor(nw) as ex:
