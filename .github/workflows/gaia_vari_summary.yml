@@ -1,0 +1,20 @@
+name: gaia_vari_summary
+on:
+  workflow_dispatch:
+jobs:
+  vs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0,1,2,3,4,5,6,7]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install -q pandas pyarrow numpy astropy pyvo requests
+      - run: python gaia_vari_summary.py data/gaia_cb_ids.csv.gz out 20000 ${{ matrix.shard }} 8 0
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: "gaiavs-${{ matrix.shard }}", path: out, retention-days: 7, compression-level: 0}
