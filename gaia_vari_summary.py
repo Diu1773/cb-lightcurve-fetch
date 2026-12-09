@@ -32,6 +32,7 @@ def query(q, up, timeout=900):
 
 out = Path(sys.argv[2]); out.mkdir(parents=True, exist_ok=True); B = int(sys.argv[3]); SH, NS = int(sys.argv[4]), int(sys.argv[5])
 SKIP = {int(x) for x in sys.argv[6].split(",")} if len(sys.argv) > 6 else set(); MAXB = 10 ** 9
+ONLY = [int(x) for x in sys.argv[7].split(",")] if len(sys.argv) > 7 and sys.argv[7] else []
 cols = [c for c in svc.run_sync("SELECT column_name FROM tap_schema.columns WHERE table_name='gaiadr4.vari_summary'").to_table().to_pandas().column_name if c != "source_id"]
 groups = [cols[i:i + 16] for i in range(0, len(cols), 16)]
 ids = pd.read_csv(sys.argv[1]).source_id.astype("int64").values
@@ -39,7 +40,7 @@ log("ids", len(ids), "groups", len(groups))
 nb = 0
 for i in range(0, len(ids), B):
     f = out / f"batch_{i // B:04d}.parquet"
-    if (i // B) % NS != SH or (i // B) in SKIP or f.exists():
+    if (ONLY and ((i // B) not in ONLY or ONLY.index(i // B) % NS != SH)) or (not ONLY and (i // B) % NS != SH) or (i // B) in SKIP or f.exists():
         continue
     if nb >= MAXB:
         break
